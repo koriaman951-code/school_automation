@@ -1,0 +1,374 @@
+{
+  "name": "school_automation",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM",
+          "mode": "list",
+          "cachedResultName": "lead gen",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 348920936,
+          "mode": "list",
+          "cachedResultName": "schol_helppdesk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit#gid=348920936"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        160
+      ],
+      "id": "c53d73cf-1fdf-40a2-82e5-e7c6e26950b7",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ntr53zqv6EGYLYjq",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst webhookData = $('Webhook').first().json;\n\n// Supports ?question=... in GET URL or {\"question\":\"...\"} / {\"message\":{\"text\":\"...\"}} in POST body\nconst userMessage =\n  webhookData.query?.question ||\n  webhookData.body?.question ||\n  webhookData.body?.message?.text ||\n  'When is the Science Mid-Term?';\n\nconst chatId = webhookData.body?.message?.chat?.id || 'test-user';\n\nconst sheetContext = rows\n  .map(r => `- [${r.Category || ''}] ${r.Topic || ''}: ${r.Details || ''} (Date: ${r.Date || 'N/A'}, Contact: ${r.Contact || 'N/A'})`)\n  .join('\\n');\n\nreturn [{\n  json: {\n    chatId,\n    userMessage,\n    prompt: `You are a helpful school helpdesk assistant. Answer the student's or parent's question using ONLY the school records below. If the answer is not in the records, say you don't have that information and share the school office contact if listed.\n\nSchool Helpdesk Records:\n${sheetContext}\n\nQuestion:\n${userMessage}`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        144
+      ],
+      "id": "ed059015-0877-4fbd-b13c-0ad2e201d7f1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        144
+      ],
+      "id": "ffcd2410-a30e-42f5-b6b0-d815ead633a2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "path": "9abb1eb0-cc9f-4d87-ac8c-24d5de3a0da6",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -480,
+        160
+      ],
+      "id": "f992b161-004a-4263-9872-012d0c7b8b75",
+      "name": "Webhook",
+      "webhookId": "9abb1eb0-cc9f-4d87-ac8c-24d5de3a0da6"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        336
+      ],
+      "id": "2b49a131-78cd-4510-84cb-de178d827434",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "DZg3M1TWBo3rrQjG",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        288,
+        144
+      ],
+      "id": "6f401021-29e4-4c35-856b-1b0dc62a8495",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM",
+          "mode": "list",
+          "cachedResultName": "lead gen",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 348920936,
+          "mode": "list",
+          "cachedResultName": "schol_helppdesk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit#gid=348920936"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        -256
+      ],
+      "id": "a806cd5f-6552-4f5e-af28-eaf7a3a4e854",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ntr53zqv6EGYLYjq",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter rows where Category is \"Exam\" and Date is tomorrow (IST / local date)\nconst now = new Date();\nconst tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);\n\nconst pad = n => String(n).padStart(2, '0');\nconst tomorrowStr = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;\n\nconst upcomingExams = $input.all()\n  .map(item => item.json)\n  .filter(row => {\n    const category = String(row.Category || '').trim().toLowerCase();\n    const dateVal = String(row.Date || '').trim();\n    return category === 'exam' && dateVal === tomorrowStr;\n  });\n\nif (upcomingExams.length === 0) {\n  return [];\n}\n\nreturn upcomingExams.map(exam => ({\n  json: {\n    ...exam,\n    reminderText: `Exam Reminder: ${exam.Topic || 'Exam'} on ${exam.Date}\\nDetails: ${exam.Details || 'N/A'}\\nContact: ${exam.Contact || 'School Office'}`\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -256
+      ],
+      "id": "4a6c87a4-4a98-47e9-a49d-b79f9aba61b9",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "set reminder ",
+        "height": 272,
+        "width": 1152
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -496,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "0b52944e-d5fd-4fcc-a730-68f9f7883fbf",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "school automation ",
+        "height": 400,
+        "width": 1008
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -528,
+        48
+      ],
+      "typeVersion": 1,
+      "id": "2d75c861-8ee7-499d-b208-11a697c17589",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -256
+      ],
+      "id": "f4c486af-ce3b-41ab-94c5-70f517b3e50a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "=5002662343",
+        "text": "={{ $json.reminderText }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -240
+      ],
+      "id": "6cea1f74-48a0-4643-be17-4995b9eb05a9",
+      "name": "Send a text message",
+      "webhookId": "2a372b6e-336b-4c71-8cc9-b9b1331a6167",
+      "credentials": {
+        "telegramApi": {
+          "id": "qFv4jeLM1XDr7oUZ",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "localhost:5678",
+            "connection": "keep-alive",
+            "sec-ch-ua": "\"Microsoft Edge\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "upgrade-insecure-requests": "1",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "sec-fetch-site": "none",
+            "sec-fetch-mode": "navigate",
+            "sec-fetch-user": "?1",
+            "sec-fetch-dest": "document",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "en-US,en;q=0.9",
+            "cookie": "ajs_anonymous_id=84a13575-b0d0-475c-a077-584658199301; rl_page_init_referrer=RudderEncrypt%3AU2FsdGVkX18vs4AnR7R0nUUW%2BMGcLFGvGnBTn8AW9VU%3D; rl_page_init_referring_domain=RudderEncrypt%3AU2FsdGVkX19LfyogSYi1ieI9oZfEmcXPGDwOkN%2BpugQ%3D; rl_anonymous_id=RudderEncrypt%3AU2FsdGVkX19l9yq3N0jN4cINuM%2Fc9eeSCQMcW7Dd%2BsrvTcs0UlAcRJ7WZmB5CFQBFv9k53Ap9roCzQhqATr%2Bww%3D%3D; rl_user_id=RudderEncrypt%3AU2FsdGVkX1%2B4GUiVL6ClESW0Lhw0ukDDaJLJGsvzIMHixoOOg9MYIJUZfrYUj3aq%2Bs2PPvblJJATpHx5MlTrB4XlOgJ6s8EoJI3xWRG%2B3rfwRV5Cpbe0wWbjRVJcCuMLY%2BtlsE5E6paYCRTaNU1sPXwVwPTkynoLRC3Tm4j0PwQ%3D; rl_trait=RudderEncrypt%3AU2FsdGVkX1%2B2vMcnklambZGG8dFl6xfOxqJD%2BvsrwwIlKLNlANOdP4W%2BlHy2RDNcWKDGIGafHRQdrCRB1V7Fr60L%2BdhtoXS%2BWAuCnZLgEK4XyBnDXsG4cR9PUUCzcbWEucv9mIg9FV6yYOWfdHNUuKhJK3Uzf9yc1cfFVfjk4juQpfNbZnXnB9UfhgwsIqRvAnwuvkahBFom6tIx6yQuSA%3D%3D; rl_session=RudderEncrypt%3AU2FsdGVkX19ZKOR7UiU3wcedVu6e6o7h%2F2FZO1GyhRjF6t2rTzt4DthOToE1z5f4IhHRBraBqpwLEQvUbJtfy5pwbmzfTH5QTfEUQkGOYdQLMdJOgwzWwNk7CaVCeScFSEMqANclrYMXZ9I%2FNff%2FlQ%3D%3D; ph_phc_kMstNfAgBcBkWSh6KdsgN09heqqNe5VNmalHP1Ni9Q4_posthog=%7B%22%24device_id%22%3A%2201a27f7a-871e-71ee-9dfc-4ef6d249ac25%22%2C%22distinct_id%22%3A%22d015051cbf287378bf2bb837c6cd7518cc00b003a83dba819be2cfb6324f3298%235c5e2b45-e786-4409-a97c-5d95532e973a%22%2C%22%24sesid%22%3A%5B1797435814396%2C%2201a27f4d-53b6-7f63-a071-e71c2f40bd03%22%2C1797432103809%5D%2C%22%24epp%22%3Atrue%2C%22%24initial_person_info%22%3A%7B%22r%22%3A%22%24direct%22%2C%22u%22%3A%22http%3A%2F%2Flocalhost%3A5678%2Fsignin%3Fredirect%3D%25252Fassistant%22%7D%2C%22%24user_state%22%3A%22identified%22%7D"
+          },
+          "params": {},
+          "query": {
+            "question": "When is the Science Mid-Term?"
+          },
+          "body": {},
+          "webhookUrl": "http://localhost:5678/webhook-test/9abb1eb0-cc9f-4d87-ac8c-24d5de3a0da6",
+          "executionMode": "test"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5c858134-0c03-4189-8842-30ef9b93a63c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d015051cbf287378bf2bb837c6cd7518cc00b003a83dba819be2cfb6324f3298"
+  },
+  "nodeGroups": [],
+  "id": "CfXnUENIUtN2XbQW",
+  "tags": []
+}
