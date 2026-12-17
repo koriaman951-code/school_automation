@@ -1,0 +1,373 @@
+{
+  "name": "school_automation",
+  "nodes": [
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM",
+          "mode": "list",
+          "cachedResultName": "lead gen",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 348920936,
+          "mode": "list",
+          "cachedResultName": "schol_helppdesk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit#gid=348920936"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        160
+      ],
+      "id": "c53d73cf-1fdf-40a2-82e5-e7c6e26950b7",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ntr53zqv6EGYLYjq",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(item => item.json);\nconst chatData = $('When chat message received').first().json;\n\nconst userMessage =\n  chatData.chatInput ||\n  chatData.text ||\n  'When is the Science Mid-Term?';\n\nconst chatId = chatData.sessionId || 'test-user';\n\nconst recordsText = rows\n  .map(r => `- [${r.Category}] ${r.Topic}: ${r.Details} (Date: ${r.Date}, Contact: ${r.Contact})`)\n  .join('\\n');\n\nconst prompt = `You are a helpful school helpdesk assistant. Answer the student's or parent's question using ONLY the school records below. If the answer is not in the records, say you don't have that information and share the school office contact if listed.\n\nSchool Helpdesk Records:\n${recordsText}\n\nUser Question: ${userMessage}`;\n\nreturn [\n  {\n    json: {\n      chatId,\n      userMessage,\n      prompt\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        144
+      ],
+      "id": "ed059015-0877-4fbd-b13c-0ad2e201d7f1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        144
+      ],
+      "id": "ffcd2410-a30e-42f5-b6b0-d815ead633a2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        336
+      ],
+      "id": "2b49a131-78cd-4510-84cb-de178d827434",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "DZg3M1TWBo3rrQjG",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM",
+          "mode": "list",
+          "cachedResultName": "lead gen",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 348920936,
+          "mode": "list",
+          "cachedResultName": "schol_helppdesk",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fzBHsHOG2jzB8vprwx73Wfw7_FVuPOLb6-hMvBNFKNM/edit#gid=348920936"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        -256
+      ],
+      "id": "a806cd5f-6552-4f5e-af28-eaf7a3a4e854",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ntr53zqv6EGYLYjq",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Filter rows where Category is \"Exam\" and Date is tomorrow (IST / local date)\nconst now = new Date();\nconst tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);\n\nconst pad = n => String(n).padStart(2, '0');\nconst tomorrowStr = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;\n\nconst upcomingExams = $input.all()\n  .map(item => item.json)\n  .filter(row => {\n    const category = String(row.Category || '').trim().toLowerCase();\n    const dateVal = String(row.Date || '').trim();\n    return category === 'exam' && dateVal === tomorrowStr;\n  });\n\nif (upcomingExams.length === 0) {\n  return [];\n}\n\nreturn upcomingExams.map(exam => ({\n  json: {\n    ...exam,\n    reminderText: `Exam Reminder: ${exam.Topic || 'Exam'} on ${exam.Date}\\nDetails: ${exam.Details || 'N/A'}\\nContact: ${exam.Contact || 'School Office'}`\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -256
+      ],
+      "id": "4a6c87a4-4a98-47e9-a49d-b79f9aba61b9",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "content": "set reminder ",
+        "height": 272,
+        "width": 1152
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -496,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "0b52944e-d5fd-4fcc-a730-68f9f7883fbf",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "school automation ",
+        "height": 400,
+        "width": 1008
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -528,
+        48
+      ],
+      "typeVersion": 1,
+      "id": "2d75c861-8ee7-499d-b208-11a697c17589",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -480,
+        -256
+      ],
+      "id": "f4c486af-ce3b-41ab-94c5-70f517b3e50a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "=5002662343",
+        "text": "={{ $json.reminderText }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -240
+      ],
+      "id": "6cea1f74-48a0-4643-be17-4995b9eb05a9",
+      "name": "Send a text message",
+      "webhookId": "2a372b6e-336b-4c71-8cc9-b9b1331a6167",
+      "credentials": {
+        "telegramApi": {
+          "id": "qFv4jeLM1XDr7oUZ",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1568107849710048",
+        "recipientPhoneNumber": "918898363519",
+        "textBody": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        352,
+        144
+      ],
+      "id": "513da6d7-9d9d-46f7-81c6-eb011b9f9a99",
+      "name": "Send message",
+      "webhookId": "0689f4d3-9e80-4384-9536-11fdb6b26af9",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "iA648mda5R5bSNud",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -512,
+        160
+      ],
+      "id": "b61c7c39-60f7-4e26-9079-7499bd18cc56",
+      "name": "When chat message received",
+      "webhookId": "78112db5-32a8-4bf1-89ee-335a5792621a"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').item.json.sessionId }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        112,
+        352
+      ],
+      "id": "7950ab3c-4f0e-4f8d-afd4-7d6c2f3003aa",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "32bd3f12-d8a5-472e-b600-9273ef0c1709",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d015051cbf287378bf2bb837c6cd7518cc00b003a83dba819be2cfb6324f3298"
+  },
+  "nodeGroups": [],
+  "id": "CfXnUENIUtN2XbQW",
+  "tags": []
+}
